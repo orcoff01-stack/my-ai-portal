@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My AI Hub & Portal (Visual Admin)</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html {
+            scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .scrollbar-none::-webkit-scrollbar { display: none; }
+        .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* 편집 모드 시 카드 흔들림/에너지 효과 (iOS 앱 삭제 대기 상태 스타일) */
+        @keyframes gentle-wiggle {
+            0% { transform: rotate(-0.5deg); }
+            50% { transform: rotate(0.5deg); }
+            100% { transform: rotate(-0.5deg); }
+        }
+        .edit-wiggle {
+            animation: gentle-wiggle 0.3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#070a13] text-gray-100 min-h-screen font-sans antialiased overflow-x-hidden">
+
+    <!-- 모바일 최적화 헤더 -->
+    <header class="border-b border-gray-800/80 sticky top-0 bg-[#070a13]/90 backdrop-blur-md z-50 w-full">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 md:py-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h1 class="text-xl sm:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500">
+                    ⚡ MY AI PORTAL
+                </h1>
+                <!-- 관리자 모드 토글 버튼 (시각적으로 눈에 띄게 상태 변경) -->
+                <button id="toggle-admin-btn" onclick="toggleAdminMode()" class="flex items-center gap-1.5 text-xs bg-gray-900 border border-gray-700 text-gray-300 hover:text-white hover:border-cyan-400 px-4 py-2 rounded-xl font-bold shadow-lg transition-all duration-300">
+                    <span id="btn-icon" class="w-2 h-2 rounded-full bg-gray-500 animate-pulse"></span>
+                    <span id="btn-text">카드 편집 모드</span>
+                </button>
+            </div>
+            
+            <!-- 터치 최적화 카테고리 메뉴 -->
+            <nav class="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-none md:overflow-visible md:pb-0 md:mx-0 md:px-0">
+                <a href="#text-ai" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-gray-800/60 text-xs sm:text-sm hover:bg-cyan-500 hover:text-white transition-all">💬 텍스트/검색</a>
+                <a href="#image-ai" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-gray-800/60 text-xs sm:text-sm hover:bg-cyan-500 hover:text-white transition-all">🎨 이미지 생성</a>
+                <a href="#audio-ai" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-gray-800/60 text-xs sm:text-sm hover:bg-cyan-500 hover:text-white transition-all">🎵 오디오/음악</a>
+                <a href="#media-ai" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-gray-800/60 text-xs sm:text-sm hover:bg-cyan-500 hover:text-white transition-all">🎬 비디오/미디어</a>
+                <a href="#code-ai" class="flex-shrink-0 px-3 py-1.5 rounded-xl bg-gray-800/60 text-xs sm:text-sm hover:bg-cyan-500 hover:text-white transition-all">💻 코딩/개발</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- [Admin Panel] 완벽하게 시각화된 세련된 글래스모피즘 카드 관리자 폼 -->
+    <div id="admin-panel" class="hidden max-w-7xl mx-auto mt-6 mx-4 p-5 bg-gradient-to-b from-cyan-950/40 to-slate-900/40 border-2 border-dashed border-cyan-500/50 rounded-2xl shadow-[0_0_20px_rgba(6,182,212,0.15)] transition-all duration-500">
+        <div class="flex items-center gap-2 mb-4">
+            <span class="flex h-2.5 w-2.5 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-500"></span>
+            </span>
+            <h3 class="text-sm font-black tracking-wide text-cyan-400 uppercase">EDITOR PANEL : 새로운 AI 카드 등록</h3>
+        </div>
+        
+        <form id="add-ai-form" onsubmit="addNewAICard(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div class="flex flex-col gap-1">
+                <label class="text-xxs text-cyan-400/70 font-bold px-1">카테고리 선택</label>
+                <select id="form-category" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-cyan-400 text-gray-200 transition-colors" required>
+                    <option value="text-ai">💬 텍스트 및 검색 AI</option>
+                    <option value="image-ai">🎨 이미지 생성 AI</option>
+                    <option value="audio-ai">🎵 오디오 및 음악 AI</option>
+                    <option value="media-ai">🎬 비디오 및 미디어 AI</option>
+                    <option value="code-ai">💻 코딩 및 개발 AI</option>
+                </select>
+            </div>
+            
+            <div class="flex flex-col gap-1">
+                <label class="text-xxs text-cyan-400/70 font-bold px-1">AI 서비스 명칭</label>
+                <input type="text" id="form-name" placeholder="예: Perplexity" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-2.5 text-xs focus:outline-none focus:border-cyan-400 text-gray-200 transition-colors" required>
+            </div>
+            
+            <div class="flex flex-col gap-1">
+                <label class="text-xxs text-cyan-400/70 font-bold px-1">접속 주소(URL)</label>
+                <input type="url" id="form-url" placeholder="https://example.com" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-2.5 text-xs focus:outline-none focus:border-cyan-400 text-gray-200 transition-colors" required>
+            </div>
+            
+            <div class="flex flex-col gap-1">
+                <label class="text-xxs text-cyan-400/70 font-bold px-1">간단한 기능 소개</label>
+                <input type="text" id="form-desc" placeholder="예: 대화형 실시간 AI 리서치 엔진" class="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-2.5 text-xs focus:outline-none focus:border-cyan-400 text-gray-200 transition-colors" required>
+            </div>
+            
+            <div class="flex items-end">
+                <button type="submit" class="w-full bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white font-bold rounded-xl text-xs py-2.5 shadow-lg shadow-cyan-900/40 hover:shadow-cyan-400/20 active:scale-[0.98] transition-all">
+                    ➕ 보드에 배치하기
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 메인 대시보드 구역 -->
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-10 space-y-12 sm:space-y-16">
+
+        <!-- 💬 대화 및 검색 AI -->
+        <section id="text-ai" class="scroll-mt-24 space-y-4">
+            <div class="border-l-4 border-cyan-500 pl-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-100 flex items-center gap-2">💬 대화 및 검색 AI</h2>
+                <p class="text-xs sm:text-sm text-gray-400">자연어 대화, 정보 검색, 다국어 리서치를 돕는 서비스</p>
+            </div>
+            <div id="grid-text-ai" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
+        <!-- 🎨 이미지 생성 AI -->
+        <section id="image-ai" class="scroll-mt-24 space-y-4">
+            <div class="border-l-4 border-fuchsia-500 pl-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-100 flex items-center gap-2">🎨 이미지 생성 AI</h2>
+                <p class="text-xs sm:text-sm text-gray-400">상상력을 고화질 일러스트, 사진, 그래픽으로 완성</p>
+            </div>
+            <div id="grid-image-ai" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
+        <!-- 🎵 오디오 및 음악 생성 AI -->
+        <section id="audio-ai" class="scroll-mt-24 space-y-4">
+            <div class="border-l-4 border-amber-500 pl-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-100 flex items-center gap-2">🎵 오디오 및 음악 생성 AI</h2>
+                <p class="text-xs sm:text-sm text-gray-400">텍스트 입력만으로 고품질 음향, 목소리, 작곡 완성</p>
+            </div>
+            <div id="grid-audio-ai" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
+        <!-- 🎬 비디오 및 미디어 생성 AI -->
+        <section id="media-ai" class="scroll-mt-24 space-y-4">
+            <div class="border-l-4 border-rose-500 pl-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-100 flex items-center gap-2">🎬 비디오 및 미디어 생성 AI</h2>
+                <p class="text-xs sm:text-sm text-gray-400">차세대 영상 편집, 소라급 비디오 생성 및 특수효과</p>
+            </div>
+            <div id="grid-media-ai" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
+        <!-- 💻 코딩 및 개발 AI -->
+        <section id="code-ai" class="scroll-mt-24 space-y-4">
+            <div class="border-l-4 border-emerald-500 pl-3">
+                <h2 class="text-lg sm:text-xl font-bold text-gray-100 flex items-center gap-2">💻 코딩 및 개발 AI</h2>
+                <p class="text-xs sm:text-sm text-gray-400">코드 자동완성, 풀스택 빌드 및 인프라 설계 보조</p>
+            </div>
+            <div id="grid-code-ai" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6"></div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-gray-800/80 mt-16 py-8 text-center text-gray-500 text-xs">
+        <p>© 2026 My AI Portal. Visual Dashboard Mode Enabled.</p>
+    </footer>
+
+    <!-- 자바스크립트 개선 -->
+    <script>
+        const defaultAIList = [
+            { id: 1, category: 'text-ai', name: 'ChatGPT', url: 'https://chatgpt.com', desc: '가장 대중적이고 똑똑한 대화형 비서', color: 'from-[#10a37f] to-[#0d5c48]' },
+            { id: 2, category: 'text-ai', name: 'Gemini', url: 'https://gemini.google.com', desc: '구글의 실시간 고성능 멀티모달 AI', color: 'from-indigo-600 to-sky-900' },
+            { id: 3, category: 'text-ai', name: 'Grok', url: 'https://x.ai', desc: '실시간 X(트위터) 정보에 강한 유머러스한 AI', color: 'from-gray-700 to-black' },
+            { id: 4, category: 'text-ai', name: 'Felo Search', url: 'https://felo.ai', desc: '글로벌 언어 장벽을 깨는 차세대 AI 검색 엔진', color: 'from-blue-500 to-cyan-700' },
+            { id: 5, category: 'image-ai', name: 'Midjourney', url: 'https://www.midjourney.com', desc: '예술적인 명작을 찍어내는 생성기', color: 'from-purple-700 to-indigo-900' },
+            { id: 6, category: 'image-ai', name: 'Stable Diffusion', url: 'https://stability.ai', desc: '정밀한 제어와 실사 표현이 가능한 모델', color: 'from-[#1e1b4b] to-[#4338ca]' },
+            { id: 7, category: 'audio-ai', name: 'Suno AI', url: 'https://suno.com', desc: '장르를 가리지 않는 고품질 완곡 생성', color: 'from-amber-600 to-amber-950' },
+            { id: 8, category: 'audio-ai', name: 'Udio', url: 'https://www.udio.com', desc: '극적인 멜로디와 하모니의 작곡 AI', color: 'from-orange-600 to-rose-950' },
+            { id: 9, category: 'audio-ai', name: 'ElevenLabs', url: 'https://elevenlabs.io', desc: '자연스러운 목소리 생성 및 TTS 최강자', color: 'from-yellow-700 to-amber-900' },
+            { id: 10, category: 'media-ai', name: 'Runway Gen-3', url: 'https://runwayml.com', desc: '영화 같은 하이엔드 무비 클립 생성', color: 'from-rose-600 to-rose-950' },
+            { id: 11, category: 'media-ai', name: 'Luma Dream', url: 'https://lumalabs.ai/dream-machine', desc: '역동적인 물리 엔진 영상 생성', color: 'from-pink-800 to-slate-900' },
+            { id: 12, category: 'code-ai', name: 'Cursor Editor', url: 'https://www.cursor.com', desc: '개발자가 극찬한 차세대 AI 코드 편집기', color: 'from-teal-700 to-slate-900' }
+        ];
+
+        let aiList = JSON.parse(localStorage.getItem('myAIList')) || defaultAIList;
+        let isAdminMode = false;
+
+        function renderDashboard() {
+            const categories = ['text-ai', 'image-ai', 'audio-ai', 'media-ai', 'code-ai'];
+            categories.forEach(cat => document.getElementById(`grid-${cat}`).innerHTML = '');
+
+            aiList.forEach(item => {
+                const targetGrid = document.getElementById(`grid-${item.category}`);
+                if (!targetGrid) return;
+
+                // 편집 모드 여부에 따른 개별 카드 스타일 다이나믹 바인딩 (테두리 대시, 위글 애니메이션 적용)
+                const cardClass = isAdminMode 
+                    ? 'border-2 border-dashed border-red-500/80 shadow-[0_0_15px_rgba(239,68,68,0.2)] edit-wiggle'
+                    : 'border border-gray-800/60 hover:border-cyan-500/80 hover:-translate-y-1';
+
+                const cardHtml = `
+                    <div class="group relative bg-gray-850/40 backdrop-blur-sm rounded-2xl overflow-hidden transition-all duration-300 ${cardClass}">
+                        
+                        <!-- 강렬하게 시각화된 휴지통 삭제 레이어 (편집 모드전용) -->
+                        <button onclick="deleteCard(${item.id})" class="${isAdminMode ? '' : 'hidden'} absolute top-2 right-2 z-30 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white w-7 h-7 rounded-xl flex items-center justify-center font-bold shadow-[0_4px_10px_rgba(0,0,0,0.4)] active:scale-90 transition-all">
+                            🗑️
+                        </button>
+                        
+                        <!-- 편집모드일 때는 링크클릭을 막아 오작동 방지 -->
+                        <a href="${item.url}" target="_blank" onclick="${isAdminMode ? 'event.preventDefault(); return false;' : ''}" class="block">
+                            <div class="aspect-video bg-gradient-to-br ${item.color || 'from-gray-750 to-gray-900'} flex items-center justify-center relative overflow-hidden">
+                                <span class="text-white text-base sm:text-xl font-bold tracking-tight text-center px-2 shadow-sm">${item.name}</span>
+                                ${isAdminMode ? '<div class="absolute inset-0 bg-red-500/5 pointer-events-none"></div>' : ''}
+                            </div>
+                            <div class="p-3 sm:p-4">
+                                <h3 class="font-bold text-sm sm:text-base ${isAdminMode ? 'text-red-400' : 'group-hover:text-cyan-400'} transition-colors truncate">${item.name}</h3>
+                                <p class="text-gray-400 text-xxs sm:text-xs mt-1 line-clamp-1">${item.desc}</p>
+                            </div>
+                        </a>
+                    </div>
+                `;
+                targetGrid.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        function toggleAdminMode() {
+            isAdminMode = !isAdminMode;
+            const panel = document.getElementById('admin-panel');
+            const btn = document.getElementById('toggle-admin-btn');
+            const btnIcon = document.getElementById('btn-icon');
+            const btnText = document.getElementById('btn-text');
+            
+            if (isAdminMode) {
+                panel.classList.remove('hidden');
+                btnText.innerText = '관리 완료 (저장)';
+                btnIcon.className = 'w-2 h-2 rounded-full bg-red-500 animate-ping';
+                btn.className = 'flex items-center gap-1.5 text-xs bg-red-950/80 border-2 border-red-500 text-red-300 hover:text-white px-4 py-2 rounded-xl font-bold shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all duration-300';
+            } else {
+                panel.classList.add('hidden');
+                btnText.innerText = '카드 편집 모드';
+                btnIcon.className = 'w-2 h-2 rounded-full bg-gray-500 animate-pulse';
+                btn.className = 'flex items-center gap-1.5 text-xs bg-gray-900 border border-gray-700 text-gray-300 hover:text-white hover:border-cyan-400 px-4 py-2 rounded-xl font-bold shadow-lg transition-all duration-300';
+            }
+            renderDashboard();
+        }
+
+        function addNewAICard(e) {
+            e.preventDefault();
+            const category = document.getElementById('form-category').value;
+            const name = document.getElementById('form-name').value;
+            const url = document.getElementById('form-url').value;
+            const desc = document.getElementById('form-desc').value;
+
+            const gradients = [
+                'from-purple-600 to-indigo-900',
+                'from-cyan-600 to-blue-800',
+                'from-emerald-600 to-teal-900',
+                'from-rose-600 to-amber-900',
+                'from-violet-700 to-fuchsia-900'
+            ];
+            const randomColor = gradients[Math.floor(Math.random() * gradients.length)];
+
+            const newAI = {
+                id: Date.now(),
+                category,
+                name,
+                url,
+                desc,
+                color: randomColor
+            };
+
+            aiList.push(newAI);
+            localStorage.setItem('myAIList', JSON.stringify(aiList));
+            renderDashboard();
+            document.getElementById('add-ai-form').reset();
+        }
+
+        function deleteCard(id) {
+            if (confirm('이 AI 링크 카드를 삭제하시겠습니까?')) {
+                aiList = aiList.filter(item => item.id !== id);
+                localStorage.setItem('myAIList', JSON.stringify(aiList));
+                renderDashboard();
+            }
+        }
+
+        renderDashboard();
+    </script>
+</body>
+</html>
